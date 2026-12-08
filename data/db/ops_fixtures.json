@@ -1,0 +1,41 @@
+{
+  "_note": "교육용 더미 데이터입니다. Day 3 ops_fixtures.json 을 확장했습니다 (기존 payment-api·auth-service 값은 변경하지 않음). 지표 비율 값은 0~1 (0.124 = 12.4%).",
+  "deploys": {
+    "payment-api": [
+      {"version": "v2.14.1", "at": "2026-08-11T02:58:00+09:00", "by": "pay-be", "change_id": "CHG-2026-0811-01", "schema_change": false},
+      {"version": "v2.14.0", "at": "2026-08-08T14:20:00+09:00", "by": "pay-be", "change_id": "CHG-2026-0806-02", "schema_change": false}
+    ],
+    "auth-service": [
+      {"version": "v1.9.3", "at": "2026-08-05T11:00:00+09:00", "by": "iam", "change_id": "CHG-2026-0803-01", "schema_change": false}
+    ],
+    "gateway": [
+      {"version": "v3.2.0", "at": "2026-08-03T10:00:00+09:00", "by": "platform", "change_id": "CHG-2026-0730-03", "schema_change": false}
+    ],
+    "ledger-api": [
+      {"version": "v4.1.2", "at": "2026-07-28T15:30:00+09:00", "by": "ledger", "change_id": "CHG-2026-0724-01", "schema_change": true}
+    ],
+    "order-api": [
+      {"version": "v5.0.1", "at": "2026-08-10T16:00:00+09:00", "by": "order", "change_id": "CHG-2026-0806-05", "schema_change": false}
+    ],
+    "search-api": [
+      {"version": "v2.7.0", "at": "2026-08-07T16:30:00+09:00", "by": "search", "change_id": "CHG-2026-0805-02", "schema_change": false}
+    ]
+  },
+  "logs": {
+    "payment-api@2026-08-11T02:58:00+09:00": "ERROR NullPointerException at PaymentValidator.java:88 (x1243)\nWARN circuit breaker open for ledger-api",
+    "payment-api@default": "INFO health check ok",
+    "auth-service@default": "INFO token issued x9821",
+    "gateway@default": "INFO upstream routing ok\nWARN upstream payment-api 5xx ratio elevated",
+    "ledger-api@default": "WARN connection pool usage 72% (active 72/100)\nINFO ledger write ok x15320",
+    "order-api@default": "ERROR upstream payment-api call failed status=503 (x540)\nWARN order create retry exhausted (x87)",
+    "search-api@default": "ERROR index shard query timeout (x312)\nWARN disk usage high on search-api-prod-01: 96%"
+  },
+  "metrics": {
+    "payment-api": {"error_rate_5m": 0.124, "p99_latency_ms": 3400, "cpu": 0.42, "mem_usage": 0.61, "disk_usage": 0.48, "db_pool_usage": 0.55, "rps": 850},
+    "auth-service": {"error_rate_5m": 0.001, "p99_latency_ms": 180, "cpu": 0.30, "mem_usage": 0.52, "disk_usage": 0.40, "db_pool_usage": 0.35, "rps": 2300},
+    "gateway": {"error_rate_5m": 0.021, "p99_latency_ms": 950, "cpu": 0.38, "mem_usage": 0.45, "disk_usage": 0.33, "db_pool_usage": null, "rps": 5200},
+    "ledger-api": {"error_rate_5m": 0.002, "p99_latency_ms": 260, "cpu": 0.47, "mem_usage": 0.58, "disk_usage": 0.62, "db_pool_usage": 0.72, "rps": 640},
+    "order-api": {"error_rate_5m": 0.018, "p99_latency_ms": 1800, "cpu": 0.35, "mem_usage": 0.49, "disk_usage": 0.51, "db_pool_usage": 0.41, "rps": 420},
+    "search-api": {"error_rate_5m": 0.032, "p99_latency_ms": 2100, "cpu": 0.66, "mem_usage": 0.71, "disk_usage": 0.96, "db_pool_usage": null, "rps": 1300}
+  }
+}

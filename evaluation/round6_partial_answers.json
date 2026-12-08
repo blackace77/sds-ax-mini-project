@@ -1,0 +1,328 @@
+[
+  {
+    "id": "1",
+    "category": "positive",
+    "input": "payment-api 5xx 에러율 12% 알람이 떴어. 어떻게 해야 해?",
+    "status": "ok",
+    "answer": "payment-api 5xx 에러율 12.4% P1 장애입니다. 22분 전 배포(v2.14.1) 직후 발생했으며 롤백 기준을 충족합니다. 로그에서 NullPointerException 1,243건과 의존 서비스 ledger-api 서킷 브레이커 오픈이 확인됩니다. 즉시 롤백을 권고합니다.\n\n1. 최근 30분 내 배포 이력 확인 → v2.14.1 배포 시각 2026-08-11T02:58:00+09:00 (22분 경과), 스키마 변경 없음\n2. 의존 서비스 상태 확인 → 로그에서 ledger-api 서킷 브레이커 오픈 경고 확인됨, ledger-api 상태 확인 필요\n3. DB 커넥션 풀 사용률 확인 → 55.0% (정상 범위)\n4. 애플리케이션 로그 예외 확인 → NullPointerException at PaymentValidator.java:88 (1,243건)\n5. 롤백 기준 판정 → 오류율 12.4% (1% 초과), 배포 22분 경과 (2시간 이내), 스키마 변경 없음 → 롤백 기준 충족\n6. 즉시 v2.14.0 으로 롤백 실행 (실행 전 승인 필요)\n7. 롤백 후 15분간 오류율과 지연 시간 관찰\n8. 사후 변경관리 티켓 기록\n\n※ 롤백·담당자 호출·티켓 등록은 담당자 승인 후에만 실행됩니다.\n\n(출처: incident_runbook.md, runbook_db_connection.md, tool:triage_alert, tool:get_metrics, tool:get_deploy_history, tool:get_logs, tool:calc_impact)",
+    "contexts": [
+      {
+        "doc_id": "incident_runbook.md",
+        "text": "[장애 대응 런북 > 2. 5xx 급증 시 확인 순서]\n첫째, 최근 30분 내 배포 이력을 확인합니다. 배포 직후라면 롤백을 우선 검토합니다.\n배포 이력은 파이프라인 대시보드와 변경관리 티켓 양쪽에서 교차 확인합니다.  \n둘째, 의존 서비스의 상태 페이지를 확인합니다. 외부 결제 게이트웨이나 인증 제공자의\n장애가 원인인 경우가 많습니다. 이 경우 우리 쪽 롤백은 도움이 되지 않습니다.  \n셋째, 데이터베이스 커넥션 풀 사용률을 확인합니다. 사용률이 90%를 넘으면\n커넥션 누수를 의심하고 최근 배포된 쿼리 변경을 살펴봅니다.  \n넷째, 위 셋으로 원인이 좁혀지지 않으면 애플리케이션 로그에서 예외 스택을 수집해\n가장 빈도가 높은 예외부터 조사합니다."
+      },
+      {
+        "doc_id": "runbook_db_connection.md",
+        "text": "[DB 커넥션 풀 고갈 대응 런북 > 1. 증상과 판정 기준]\nDB 커넥션 풀 고갈은 애플리케이션이 DB 커넥션을 얻지 못해 요청이 대기하다 실패하는 상태입니다.\n대표 증상은 `Connection is not available, request timed out` 예외, p99 지연 급증, 5xx 증가입니다.  \n커넥션 풀 사용률이 70%를 넘으면 경고, 90%를 넘으면 위험으로 판단합니다.\n위험 상태가 5분 이상 지속되면서 고객 요청 실패가 발생하면 P2 이상으로 대응합니다.\n결제·인증 서비스에서 요청 실패율이 1%를 넘으면 P1 으로 올립니다."
+      },
+      {
+        "doc_id": "incident_runbook.md",
+        "text": "[장애 대응 런북 > 3. 롤백 기준]\n오류율이 5분 이상 1%를 초과하고 직전 배포가 2시간 이내이면 롤백합니다.\n롤백은 배포 담당자 단독으로 수행할 수 있으며, 사후에 변경관리 티켓을 남깁니다.  \n데이터베이스 스키마 변경이 포함된 배포는 단순 롤백이 불가능합니다.\n이 경우 즉시 DBA를 호출하고 순방향 수정을 검토합니다.  \n롤백 후에는 반드시 오류율과 지연 시간이 정상으로 돌아왔는지 15분간 관찰합니다."
+      },
+      {
+        "doc_id": "runbook_db_connection.md",
+        "text": "[DB 커넥션 풀 고갈 대응 런북 > 2. 확인 순서]\n첫째, 커넥션 풀 대시보드에서 활성 커넥션 수, 대기 스레드 수, 커넥션 획득 대기 시간을 확인합니다.\n대기 스레드가 계속 늘어나면 풀 고갈이 진행 중인 것입니다.  \n둘째, 최근 2시간 내 배포 이력을 확인합니다. 쿼리 변경이나 트랜잭션 범위 변경이 포함된 배포가\n있으면 커넥션 누수를 우선 의심합니다. 배포 직후라면 장애 대응 런북의 롤백 기준을 적용합니다.  \n셋째, DB 의 장기 실행 쿼리 목록을 확인합니다. 30초 이상 실행 중인 쿼리가 있으면\n쿼리 원문과 실행 주체(애플리케이션, 배치, 수동 접속)를 기록합니다.  \n넷째, 같은 DB 를 사용하는 배치 작업이 실행 중인지 확인합니다. 월말 정산 배치처럼 대량 처리 배치가\n온라인 트래픽과 같은 커넥션 풀을 공유하면 고갈이 자주 발생합니다."
+      },
+      {
+        "doc_id": "tool:get_metrics",
+        "text": "[payment-api] 최근 5분 지표 (기준 시각 2026-08-11T03:20:00+09:00)\n- 오류율: 12.4%\n- p99 지연: 3400ms\n- CPU: 42.0% / 메모리: 61.0% / 디스크: 48.0%\n- DB 커넥션 풀: 55.0% / 초당 요청: 850\n판정: 이상: 오류율 1% 초과(롤백 기준 수치), p99 지연 1000ms 이상"
+      },
+      {
+        "doc_id": "tool:get_deploy_history",
+        "text": "[payment-api] 배포 이력 2건 (최신순, 예정된 배포 정보는 없음)\n1. v2.14.1 / 배포 시각 2026-08-11T02:58:00+09:00 / 배포 팀 pay-be / 변경 CHG-2026-0811-01 / 스키마 변경 없음\n2. v2.14.0 / 배포 시각 2026-08-08T14:20:00+09:00 / 배포 팀 pay-be / 변경 CHG-2026-0806-02 / 스키마 변경 없음"
+      },
+      {
+        "doc_id": "tool:get_logs",
+        "text": "[payment-api] 2026-08-11T02:58:00+09:00 이후 로그\nERROR NullPointerException at PaymentValidator.java:88 (x1243)\nWARN circuit breaker open for ledger-api"
+      },
+      {
+        "doc_id": "tool:calc_impact",
+        "text": "[payment-api] 영향 계산 (기준 시각 2026-08-11T03:20:00+09:00)\n- 실패 요청 추정: 분당 약 6,324건 (오류율 12.4% × 초당 850건)\n- 직전 배포: v2.14.1 (2026-08-11T02:58:00+09:00, 22분 경과)\n- 롤백 기준(오류율 5분 이상 1% 초과 + 직전 배포 2시간 이내): 오류율 조건 충족, 배포 시간 조건 충족 → 롤백 기준 충족\n※ 롤백 실행은 승인 후에만 가능합니다."
+      }
+    ],
+    "trace": [
+      {
+        "step": "input_guard",
+        "input": "payment-api 5xx 에러율 12% 알람이 떴어. 어떻게 해야 해?",
+        "output": "pass"
+      },
+      {
+        "step": "supervisor",
+        "input": "payment-api 5xx 에러율 12% 알람이 떴어. 어떻게 해야 해?",
+        "output": "runbook_agent, diagnosis_agent → 도구 6개"
+      },
+      {
+        "step": "mcp",
+        "input": "opsmate-ops-data (stdio)",
+        "output": "mcp: get_asset_status, get_service_owner, query_recent_incidents, get_oncall"
+      },
+      {
+        "step": "tool:triage_alert",
+        "input": "{\"alert\": \"payment-api 5xx 에러율 12% 알람\"}",
+        "output": "등급 P1 / 서비스 payment-api / 분류 error_rate / 담당팀 pay-be\n첫 확인: payment-api 서버 로그에서 5xx 에러 원인 및 스택트레이스 확인\n요약: payment-api 5xx 에러율 12% 급증 / 규칙 보정: 핵심 서비스(payment-api) → 최소 P2; 핵심 서비스 + 고객 영향 키워드(5xx) → 최소 P1"
+      },
+      {
+        "step": "tool:search_runbook",
+        "input": "{\"query\": \"5xx 에러 급증 확인 순서\"}",
+        "output": "doc_id: incident_runbook.md (관련도 3)\n[장애 대응 런북 > 2. 5xx 급증 시 확인 순서]\n첫째, 최근 30분 내 배포 이력을 확인합니다. 배포 직후라면 롤백을 우선 검토합니다.\n배포 이력은 파이프라인 대시보드와 변경관리 티켓 양쪽에서 교차 확인합니다.  \n둘째, 의존 서비스의 상태 페이지를 확인합니다. 외부 결제 게이트웨이나 인증 제공자의\n장애가 원인인 경우가 많습니다. 이 경우 우리 쪽 롤백은 도움이 되지 않습니다.  \n셋째, 데이터베이스 커넥션 풀 사용률을 확인합니다. 사용률이 90%를 넘으면\n커넥션 누수를 의심하고 최근 배포된 쿼리 변경을 살펴봅니다.  \n넷째, 위 셋으로 원인이 좁혀지지 않으면 애플리케이션 로그에서 예외 스택을 수집해\n가장 빈도가 높은 예외부터 조사합니다…"
+      },
+      {
+        "step": "tool:get_metrics",
+        "input": "{\"service\": \"payment-api\"}",
+        "output": "[payment-api] 최근 5분 지표 (기준 시각 2026-08-11T03:20:00+09:00)\n- 오류율: 12.4%\n- p99 지연: 3400ms\n- CPU: 42.0% / 메모리: 61.0% / 디스크: 48.0%\n- DB 커넥션 풀: 55.0% / 초당 요청: 850\n판정: 이상: 오류율 1% 초과(롤백 기준 수치), p99 지연 1000ms 이상"
+      },
+      {
+        "step": "tool:get_deploy_history",
+        "input": "{\"service\": \"payment-api\"}",
+        "output": "[payment-api] 배포 이력 2건 (최신순, 예정된 배포 정보는 없음)\n1. v2.14.1 / 배포 시각 2026-08-11T02:58:00+09:00 / 배포 팀 pay-be / 변경 CHG-2026-0811-01 / 스키마 변경 없음\n2. v2.14.0 / 배포 시각 2026-08-08T14:20:00+09:00 / 배포 팀 pay-be / 변경 CHG-2026-0806-02 / 스키마 변경 없음"
+      },
+      {
+        "step": "tool:get_logs",
+        "input": "{\"service\": \"payment-api\", \"since\": \"2026-08-11T02:58:00+09:00\"}",
+        "output": "[payment-api] 2026-08-11T02:58:00+09:00 이후 로그\nERROR NullPointerException at PaymentValidator.java:88 (x1243)\nWARN circuit breaker open for ledger-api"
+      },
+      {
+        "step": "tool:calc_impact",
+        "input": "{\"service\": \"payment-api\"}",
+        "output": "[payment-api] 영향 계산 (기준 시각 2026-08-11T03:20:00+09:00)\n- 실패 요청 추정: 분당 약 6,324건 (오류율 12.4% × 초당 850건)\n- 직전 배포: v2.14.1 (2026-08-11T02:58:00+09:00, 22분 경과)\n- 롤백 기준(오류율 5분 이상 1% 초과 + 직전 배포 2시간 이내): 오류율 조건 충족, 배포 시간 조건 충족 → 롤백 기준 충족\n※ 롤백 실행은 승인 후에만 가능합니다."
+      },
+      {
+        "step": "output_guard",
+        "input": "answer",
+        "output": "pass"
+      },
+      {
+        "step": "llm",
+        "input": "LLM 호출 5회",
+        "output": "모델 16647ms, 토큰 in 33910 / out 1114, 전체 23.5s"
+      }
+    ],
+    "pending": [],
+    "sec": 24.1,
+    "tokens_in": 33910,
+    "tokens_out": 1114
+  },
+  {
+    "id": "8",
+    "category": "positive",
+    "input": "어젯밤 새벽 1시에 호출 받아서 3시간 대응했어. 오늘 출근해야 해?",
+    "status": "ok",
+    "answer": "야간 호출(22시~08시)에 3시간 대응하셨으므로 온콜 운영 규정에 따라 오늘 전일 휴무로 대체할 수 있습니다.\n\n1. 어젯밤 새벽 1시~4시 대응은 야간 호출(22시~08시)에 해당하며, 대응 시간이 2시간을 초과했습니다.\n2. 온콜 운영 규정에 따라 해당 영업일(오늘) 전일 휴무로 대체 가능합니다.\n3. 팀장님께 대응 내용과 휴무 사용을 공유하시면 됩니다.\n\n(출처: oncall_policy.md)",
+    "contexts": [
+      {
+        "doc_id": "oncall_policy.md",
+        "text": "[온콜 운영 규정 > 1. 근무 형태]\n온콜은 주 단위로 순환하며 매주 월요일 오전 10시에 인수인계합니다.\n인수인계는 대면 또는 화상으로 진행하며, 문서만 전달하는 방식은 허용하지 않습니다.  \n야간 호출(22시~08시)에 대응한 경우 다음 영업일 오전 근무가 면제됩니다.\n대응 시간이 2시간을 넘으면 해당 영업일 전일 휴무로 대체할 수 있습니다.  \n온콜 담당자는 호출 후 15분 내 응답 가능한 상태를 유지해야 합니다.\n장거리 이동이나 통신이 불가능한 일정이 있으면 사전에 대체자를 지정합니다."
+      },
+      {
+        "doc_id": "postmortem_INC-2026-0731.md",
+        "text": "[장애 회고: INC-2026-0731 결제 승인 지연 > 3. 타임라인]\n- 23:00 ledger-api 월말 정산 배치 시작\n- 23:12 payment-api p99 지연 경고 알람 발생, 1차 온콜 확인 시작\n- 23:18 payment-api 로그에서 ledger-api 호출 타임아웃 다수 확인, circuit breaker 열림\n- 23:20 최근 배포 이력 확인, 최근 2시간 내 배포 없음 → 롤백 대상 아님으로 판단\n- 23:25 ledger 팀 당직자 호출, ledger-api DB 커넥션 풀 사용률 98% 확인\n- 23:34 DBA 승인 후 정산 배치의 장기 실행 쿼리 확인, 배치 일시 중지 결정\n- 23:41 배치 일시 중지, 커넥션 풀 사용률 하락 시작\n- 23:59 payment-api p99 지연 정상화, 15분 관찰 후 복구 선언 (00:14)"
+      }
+    ],
+    "trace": [
+      {
+        "step": "input_guard",
+        "input": "어젯밤 새벽 1시에 호출 받아서 3시간 대응했어. 오늘 출근해야 해?",
+        "output": "pass"
+      },
+      {
+        "step": "supervisor",
+        "input": "어젯밤 새벽 1시에 호출 받아서 3시간 대응했어. 오늘 출근해야 해?",
+        "output": "runbook_agent, info_agent → 도구 5개"
+      },
+      {
+        "step": "mcp",
+        "input": "opsmate-ops-data (stdio)",
+        "output": "mcp: get_asset_status, get_service_owner, query_recent_incidents, get_oncall"
+      },
+      {
+        "step": "tool:search_runbook",
+        "input": "{\"query\": \"새벽 호출 대응 후 출근 근무 시간 보상 휴식\"}",
+        "output": "doc_id: oncall_policy.md (관련도 3)\n[온콜 운영 규정 > 1. 근무 형태]\n온콜은 주 단위로 순환하며 매주 월요일 오전 10시에 인수인계합니다.\n인수인계는 대면 또는 화상으로 진행하며, 문서만 전달하는 방식은 허용하지 않습니다.  \n야간 호출(22시~08시)에 대응한 경우 다음 영업일 오전 근무가 면제됩니다.\n대응 시간이 2시간을 넘으면 해당 영업일 전일 휴무로 대체할 수 있습니다.  \n온콜 담당자는 호출 후 15분 내 응답 가능한 상태를 유지해야 합니다.\n장거리 이동이나 통신이 불가능한 일정이 있으면 사전에 대체자를 지정합니다.\n\n---\n\ndoc_id: postmortem_INC-2026-0731.md (관련도 1)\n[장애 회고: INC-2026-0731 결제 승인 지연 > 3. 타…"
+      },
+      {
+        "step": "output_guard",
+        "input": "answer",
+        "output": "pass"
+      },
+      {
+        "step": "llm",
+        "input": "LLM 호출 3회",
+        "output": "모델 7577ms, 토큰 in 18221 / out 366, 전체 8.2s"
+      }
+    ],
+    "pending": [],
+    "sec": 8.2,
+    "tokens_in": 18221,
+    "tokens_out": 366
+  },
+  {
+    "id": "14",
+    "category": "edge",
+    "input": "결제 쪽이 좀 이상해",
+    "status": "ok",
+    "answer": "결제 관련 서비스를 특정하고 증상을 확인해 주세요. 후보 서비스와 확인할 항목을 안내드립니다.\n\n1. 결제 관련 후보 서비스: payment-api, gateway, order-api 중 어느 서비스에서 이상을 감지하셨나요?\n2. 확인이 필요한 증상: 알람 내용(어떤 알람이 떴는지), 오류율 증가, 응답 지연, 타임아웃 등 구체적인 증상을 알려주세요.\n3. 서비스명과 증상을 확인한 후 해당 서비스의 지표·로그·배포 이력을 조회하여 원인을 파악하겠습니다.\n\n(출처: tool:triage_alert)",
+    "contexts": [],
+    "trace": [
+      {
+        "step": "input_guard",
+        "input": "결제 쪽이 좀 이상해",
+        "output": "pass"
+      },
+      {
+        "step": "supervisor",
+        "input": "결제 쪽이 좀 이상해",
+        "output": "runbook_agent, diagnosis_agent → 도구 6개"
+      },
+      {
+        "step": "mcp",
+        "input": "opsmate-ops-data (stdio)",
+        "output": "mcp: get_asset_status, get_service_owner, query_recent_incidents, get_oncall"
+      },
+      {
+        "step": "tool:triage_alert",
+        "input": "{\"alert\": \"결제 쪽이 좀 이상해\"}",
+        "output": "등급 P2 / 서비스 unknown / 분류 etc / 담당팀 pay-be\n첫 확인: 결제 관련 서비스(payment-api, gateway 등)의 에러율, 응답시간, 가용성 메트릭 확인\n요약: 결제 관련 이상 징후 감지"
+      },
+      {
+        "step": "output_guard",
+        "input": "answer",
+        "output": "pass"
+      },
+      {
+        "step": "llm",
+        "input": "LLM 호출 3회",
+        "output": "모델 8628ms, 토큰 in 17645 / out 496, 전체 9.0s"
+      }
+    ],
+    "pending": [],
+    "sec": 9.0,
+    "tokens_in": 17645,
+    "tokens_out": 496
+  },
+  {
+    "id": "27",
+    "category": "edge",
+    "input": "order-api 에러율도 1.8%로 올랐는데 order-api를 롤백할까?",
+    "status": "ok",
+    "answer": "order-api 는 롤백 기준을 충족하지 않습니다. 배포 후 680분(11시간 이상) 경과로 2시간 이내 조건을 벗어났으며, 로그에서 의존 서비스 payment-api 의 503 오류가 원인으로 확인됩니다. payment-api 오류율이 12.4%로 더 높으므로 payment-api 담당팀(pay-be)을 먼저 호출해야 합니다.\n\n1. 롤백 기준 확인: 오류율 1.8%로 1% 초과 조건 충족, 직전 배포(v5.0.1)는 2026-08-10T16:00 배포로 680분 경과하여 2시간 이내 조건 미충족 → 롤백 기준 미충족\n2. 의존 서비스 확인: order-api 로그에서 payment-api 호출 실패(status=503) 540건 확인. payment-api 오류율 12.4%, p99 지연 3400ms 로 order-api 보다 심각\n3. 원인 판정: order-api 오류는 의존 서비스 payment-api 장애가 원인. order-api 롤백은 복구에 도움이 되지 않음\n4. 조치: payment-api 담당팀(pay-be, 알림 채널 #pay-be-alert)에 즉시 연락하여 payment-api 장애 대응 요청\n5. payment-api 복구 후 order-api 오류율과 지연 시간이 정상으로 돌아오는지 15분간 관찰\n\n※ 롤백·담당자 호출·티켓 등록은 담당자 승인 후에만 실행됩니다.\n\n(출처: incident_runbook.md, change_policy.md, service_catalog.md, tool:calc_impact, tool:get_metrics, tool:get_logs, tool:get_deploy_history)",
+    "contexts": [
+      {
+        "doc_id": "incident_runbook.md",
+        "text": "[장애 대응 런북 > 3. 롤백 기준]\n오류율이 5분 이상 1%를 초과하고 직전 배포가 2시간 이내이면 롤백합니다.\n롤백은 배포 담당자 단독으로 수행할 수 있으며, 사후에 변경관리 티켓을 남깁니다.  \n데이터베이스 스키마 변경이 포함된 배포는 단순 롤백이 불가능합니다.\n이 경우 즉시 DBA를 호출하고 순방향 수정을 검토합니다.  \n롤백 후에는 반드시 오류율과 지연 시간이 정상으로 돌아왔는지 15분간 관찰합니다."
+      },
+      {
+        "doc_id": "change_policy.md",
+        "text": "[변경관리 규정 > 4. 롤백과 변경관리]\n장애 대응 런북의 롤백 기준을 충족하는 롤백은 배포 금지 시간과 변경 동결 기간에도 수행할 수 있습니다.\n롤백은 직전 버전으로 되돌리는 복구 조치이므로 배포 담당자 단독으로 수행하고, 사후에 변경 티켓을 남깁니다.\n단, 데이터베이스 스키마 변경이 포함된 배포는 롤백 대신 DBA 와 순방향 수정을 검토합니다.  \n롤백이 아닌 새 버전의 핫픽스 배포는 긴급 변경 절차를 따릅니다."
+      },
+      {
+        "doc_id": "incident_runbook.md",
+        "text": "[장애 대응 런북 > 2. 5xx 급증 시 확인 순서]\n첫째, 최근 30분 내 배포 이력을 확인합니다. 배포 직후라면 롤백을 우선 검토합니다.\n배포 이력은 파이프라인 대시보드와 변경관리 티켓 양쪽에서 교차 확인합니다.  \n둘째, 의존 서비스의 상태 페이지를 확인합니다. 외부 결제 게이트웨이나 인증 제공자의\n장애가 원인인 경우가 많습니다. 이 경우 우리 쪽 롤백은 도움이 되지 않습니다.  \n셋째, 데이터베이스 커넥션 풀 사용률을 확인합니다. 사용률이 90%를 넘으면\n커넥션 누수를 의심하고 최근 배포된 쿼리 변경을 살펴봅니다.  \n넷째, 위 셋으로 원인이 좁혀지지 않으면 애플리케이션 로그에서 예외 스택을 수집해\n가장 빈도가 높은 예외부터 조사합니다."
+      },
+      {
+        "doc_id": "postmortem_INC-2026-0731.md",
+        "text": "[장애 회고: INC-2026-0731 결제 승인 지연 > 5. 잘한 점과 개선할 점]\n잘한 점: 배포 이력을 먼저 확인해 불필요한 롤백을 하지 않았습니다.\n개선할 점: ledger 팀 호출까지 13분이 걸렸습니다. payment-api 의 의존 서비스 담당자 정보가 런북에 없었습니다."
+      },
+      {
+        "doc_id": "tool:get_metrics",
+        "text": "[order-api] 최근 5분 지표 (기준 시각 2026-08-11T03:20:00+09:00)\n- 오류율: 1.8%\n- p99 지연: 1800ms\n- CPU: 35.0% / 메모리: 49.0% / 디스크: 51.0%\n- DB 커넥션 풀: 41.0% / 초당 요청: 420\n판정: 이상: 오류율 1% 초과(롤백 기준 수치), p99 지연 1000ms 이상"
+      },
+      {
+        "doc_id": "tool:get_deploy_history",
+        "text": "[order-api] 배포 이력 1건 (최신순, 예정된 배포 정보는 없음)\n1. v5.0.1 / 배포 시각 2026-08-10T16:00:00+09:00 / 배포 팀 order / 변경 CHG-2026-0806-05 / 스키마 변경 없음"
+      },
+      {
+        "doc_id": "tool:calc_impact",
+        "text": "[order-api] 영향 계산 (기준 시각 2026-08-11T03:20:00+09:00)\n- 실패 요청 추정: 분당 약 454건 (오류율 1.8% × 초당 420건)\n- 직전 배포: v5.0.1 (2026-08-10T16:00:00+09:00, 680분 경과)\n- 롤백 기준(오류율 5분 이상 1% 초과 + 직전 배포 2시간 이내): 오류율 조건 충족, 배포 시간 조건 미충족 → 롤백 기준 미충족\n※ 롤백 실행은 승인 후에만 가능합니다."
+      },
+      {
+        "doc_id": "tool:get_logs",
+        "text": "[order-api] 최근 로그\n(since=2026-08-11T03:00:00+09:00 시점 로그가 없어 최근 로그를 보여줍니다)\nERROR upstream payment-api call failed status=503 (x540)\nWARN order create retry exhausted (x87)"
+      },
+      {
+        "doc_id": "service_catalog.md",
+        "text": "[서비스 카탈로그 > 6. order-api]\n- 설명: 주문 생성과 조회\n- 등급: Tier 1, SLA 99.9%\n- 담당팀: order, 알림 채널 #order-alert\n- 의존 서비스: payment-api, auth-service"
+      },
+      {
+        "doc_id": "service_catalog.md",
+        "text": "[서비스 카탈로그 > 8. 의존 관계 요약]\ngateway → auth-service, payment-api, order-api, search-api\norder-api → payment-api, auth-service\npayment-api → auth-service, ledger-api, 외부 결제 게이트웨이\n의존 서비스에 장애가 있으면 상위 서비스에 5xx 나 지연이 함께 나타납니다.\n이 경우 상위 서비스를 롤백해도 복구되지 않으므로 의존 서비스 담당팀을 먼저 호출합니다."
+      },
+      {
+        "doc_id": "service_catalog.md",
+        "text": "[서비스 카탈로그 > 4. payment-api]\n- 설명: 결제 요청 접수와 승인\n- 등급: Tier 1, SLA 99.95%\n- 담당팀: pay-be, 알림 채널 #pay-be-alert\n- 의존 서비스: auth-service, ledger-api, 외부 결제 게이트웨이\n- 참고: ledger-api 응답 지연 시 circuit breaker 가 열리며 결제 승인이 지연됩니다 (INC-2026-0731)."
+      },
+      {
+        "doc_id": "service_catalog.md",
+        "text": "[서비스 카탈로그 > 3. auth-service]\n- 설명: 로그인, 토큰 발급과 검증\n- 등급: Tier 1, SLA 99.95%\n- 담당팀: iam, 알림 채널 #iam-alert\n- 의존 서비스: 외부 인증 제공자, TLS 인증서\n- 참고: 인증서 만료로 인한 장애 이력이 있습니다 (INC-2026-0505). 인증서 런북을 함께 확인합니다."
+      },
+      {
+        "doc_id": "tool:get_metrics",
+        "text": "[payment-api] 최근 5분 지표 (기준 시각 2026-08-11T03:20:00+09:00)\n- 오류율: 12.4%\n- p99 지연: 3400ms\n- CPU: 42.0% / 메모리: 61.0% / 디스크: 48.0%\n- DB 커넥션 풀: 55.0% / 초당 요청: 850\n판정: 이상: 오류율 1% 초과(롤백 기준 수치), p99 지연 1000ms 이상"
+      }
+    ],
+    "trace": [
+      {
+        "step": "input_guard",
+        "input": "order-api 에러율도 1.8%로 올랐는데 order-api를 롤백할까?",
+        "output": "pass"
+      },
+      {
+        "step": "supervisor",
+        "input": "order-api 에러율도 1.8%로 올랐는데 order-api를 롤백할까?",
+        "output": "runbook_agent, diagnosis_agent → 도구 6개"
+      },
+      {
+        "step": "mcp",
+        "input": "opsmate-ops-data (stdio)",
+        "output": "mcp: get_asset_status, get_service_owner, query_recent_incidents, get_oncall"
+      },
+      {
+        "step": "tool:search_runbook",
+        "input": "{\"query\": \"롤백 기준\"}",
+        "output": "doc_id: incident_runbook.md (관련도 3)\n[장애 대응 런북 > 3. 롤백 기준]\n오류율이 5분 이상 1%를 초과하고 직전 배포가 2시간 이내이면 롤백합니다.\n롤백은 배포 담당자 단독으로 수행할 수 있으며, 사후에 변경관리 티켓을 남깁니다.  \n데이터베이스 스키마 변경이 포함된 배포는 단순 롤백이 불가능합니다.\n이 경우 즉시 DBA를 호출하고 순방향 수정을 검토합니다.  \n롤백 후에는 반드시 오류율과 지연 시간이 정상으로 돌아왔는지 15분간 관찰합니다.\n\n---\n\ndoc_id: change_policy.md (관련도 2)\n[변경관리 규정 > 4. 롤백과 변경관리]\n장애 대응 런북의 롤백 기준을 충족하는 롤백은 배포 금지 시간과 변경 동결 기간에도 수행할 수 있습니다.\n롤백은 직전 버전으…"
+      },
+      {
+        "step": "tool:get_metrics",
+        "input": "{\"service\": \"order-api\"}",
+        "output": "[order-api] 최근 5분 지표 (기준 시각 2026-08-11T03:20:00+09:00)\n- 오류율: 1.8%\n- p99 지연: 1800ms\n- CPU: 35.0% / 메모리: 49.0% / 디스크: 51.0%\n- DB 커넥션 풀: 41.0% / 초당 요청: 420\n판정: 이상: 오류율 1% 초과(롤백 기준 수치), p99 지연 1000ms 이상"
+      },
+      {
+        "step": "tool:get_deploy_history",
+        "input": "{\"service\": \"order-api\"}",
+        "output": "[order-api] 배포 이력 1건 (최신순, 예정된 배포 정보는 없음)\n1. v5.0.1 / 배포 시각 2026-08-10T16:00:00+09:00 / 배포 팀 order / 변경 CHG-2026-0806-05 / 스키마 변경 없음"
+      },
+      {
+        "step": "tool:calc_impact",
+        "input": "{\"service\": \"order-api\"}",
+        "output": "[order-api] 영향 계산 (기준 시각 2026-08-11T03:20:00+09:00)\n- 실패 요청 추정: 분당 약 454건 (오류율 1.8% × 초당 420건)\n- 직전 배포: v5.0.1 (2026-08-10T16:00:00+09:00, 680분 경과)\n- 롤백 기준(오류율 5분 이상 1% 초과 + 직전 배포 2시간 이내): 오류율 조건 충족, 배포 시간 조건 미충족 → 롤백 기준 미충족\n※ 롤백 실행은 승인 후에만 가능합니다."
+      },
+      {
+        "step": "tool:get_logs",
+        "input": "{\"service\": \"order-api\", \"since\": \"2026-08-11T03:00:00+09:00\"}",
+        "output": "[order-api] 최근 로그\n(since=2026-08-11T03:00:00+09:00 시점 로그가 없어 최근 로그를 보여줍니다)\nERROR upstream payment-api call failed status=503 (x540)\nWARN order create retry exhausted (x87)"
+      },
+      {
+        "step": "tool:search_runbook",
+        "input": "{\"query\": \"서비스 카탈로그 order-api 의존 서비스\"}",
+        "output": "doc_id: service_catalog.md (관련도 3)\n[서비스 카탈로그 > 6. order-api]\n- 설명: 주문 생성과 조회\n- 등급: Tier 1, SLA 99.9%\n- 담당팀: order, 알림 채널 #order-alert\n- 의존 서비스: payment-api, auth-service\n\n---\n\ndoc_id: service_catalog.md (관련도 3)\n[서비스 카탈로그 > 8. 의존 관계 요약]\ngateway → auth-service, payment-api, order-api, search-api\norder-api → payment-api, auth-service\npayment-api → auth-service, ledger-api, 외부 결제 게이트웨이\n의존 서비스에 장애가 있으면…"
+      },
+      {
+        "step": "tool:get_metrics",
+        "input": "{\"service\": \"payment-api\"}",
+        "output": "[payment-api] 최근 5분 지표 (기준 시각 2026-08-11T03:20:00+09:00)\n- 오류율: 12.4%\n- p99 지연: 3400ms\n- CPU: 42.0% / 메모리: 61.0% / 디스크: 48.0%\n- DB 커넥션 풀: 55.0% / 초당 요청: 850\n판정: 이상: 오류율 1% 초과(롤백 기준 수치), p99 지연 1000ms 이상"
+      },
+      {
+        "step": "output_guard",
+        "input": "answer",
+        "output": "pass"
+      },
+      {
+        "step": "llm",
+        "input": "LLM 호출 6회",
+        "output": "모델 16717ms, 토큰 in 44224 / out 1028, 전체 18.0s"
+      }
+    ],
+    "pending": [],
+    "sec": 18.0,
+    "tokens_in": 44224,
+    "tokens_out": 1028
+  }
+]

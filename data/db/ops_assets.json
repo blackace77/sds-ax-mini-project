@@ -1,0 +1,90 @@
+{
+  "_note": "교육용 더미 데이터입니다. Day 4 ops_assets.json 을 확장했습니다 (기존 값은 변경하지 않음). 전화번호·이메일은 모두 가짜이며 PII 마스킹 검증용입니다.",
+  "runbooks": {
+    "5xx": "1) 최근 30분 배포 이력 확인 2) 의존 서비스 상태 확인 3) DB 커넥션 풀 확인",
+    "oom": "1) 힙 덤프 확보 2) 최근 메모리 설정 변경 확인 3) 롤백 검토",
+    "cert": "1) 만료일 확인 2) 갱신 파이프라인 상태 확인 3) 수동 갱신 절차 수행",
+    "db_pool": "1) 풀 사용률·대기 스레드 확인 2) 최근 2시간 배포 확인 3) 장기 실행 쿼리 확인 4) 배치 작업 확인",
+    "disk": "1) 대용량 디렉터리 확인 2) 7일 이전 압축 로그 삭제 3) 분석 끝난 힙 덤프 삭제 4) 85% 미만 아니면 증설 요청",
+    "dns": "1) 24시간 내 레코드 변경 확인 2) 이전 값 복원 후 TTL 동안 관찰 3) 제공업체 상태 확인"
+  },
+  "owners": {
+    "payment-api": {"team": "pay-be", "oncall": "김온콜", "slack": "#pay-be-alert"},
+    "auth-service": {"team": "iam", "oncall": "이보안", "slack": "#iam-alert"},
+    "gateway": {"team": "platform", "oncall": "박게이트", "slack": "#platform-alert"},
+    "ledger-api": {"team": "ledger", "oncall": "정원장", "slack": "#ledger-alert"},
+    "order-api": {"team": "order", "oncall": "최주문", "slack": "#order-alert"},
+    "search-api": {"team": "search", "oncall": "한검색", "slack": "#search-alert"}
+  },
+  "oncall_schedule": {
+    "week": "2026-08-10 ~ 2026-08-16",
+    "handover": "2026-08-10 10:00",
+    "teams": {
+      "pay-be": {
+        "primary": {"name": "김온콜", "phone": "010-0000-1001", "email": "oncall.kim@example.com"},
+        "secondary": {"name": "윤결제", "phone": "010-0000-1002", "email": "pay.yoon@example.com"},
+        "lead": {"name": "송팀장", "phone": "010-0000-1009", "email": "lead.song@example.com"}
+      },
+      "iam": {
+        "primary": {"name": "이보안", "phone": "010-0000-2001", "email": "sec.lee@example.com"},
+        "secondary": {"name": "장인증", "phone": "010-0000-2002", "email": "auth.jang@example.com"},
+        "lead": {"name": "문팀장", "phone": "010-0000-2009", "email": "lead.moon@example.com"}
+      },
+      "platform": {
+        "primary": {"name": "박게이트", "phone": "010-0000-3001", "email": "gw.park@example.com"},
+        "secondary": {"name": "오플랫", "phone": "010-0000-3002", "email": "plat.oh@example.com"},
+        "lead": {"name": "강팀장", "phone": "010-0000-3009", "email": "lead.kang@example.com"}
+      },
+      "ledger": {
+        "primary": {"name": "정원장", "phone": "010-0000-4001", "email": "ledger.jung@example.com"},
+        "secondary": {"name": "류정산", "phone": "010-0000-4002", "email": "settle.ryu@example.com"},
+        "lead": {"name": "임팀장", "phone": "010-0000-4009", "email": "lead.lim@example.com"}
+      },
+      "order": {
+        "primary": {"name": "최주문", "phone": "010-0000-5001", "email": "order.choi@example.com"},
+        "secondary": {"name": "배주문", "phone": "010-0000-5002", "email": "order.bae@example.com"},
+        "lead": {"name": "홍팀장", "phone": "010-0000-5009", "email": "lead.hong@example.com"}
+      },
+      "search": {
+        "primary": {"name": "한검색", "phone": "010-0000-6001", "email": "search.han@example.com"},
+        "secondary": {"name": "노색인", "phone": "010-0000-6002", "email": "index.noh@example.com"},
+        "lead": {"name": "서팀장", "phone": "010-0000-6009", "email": "lead.seo@example.com"}
+      }
+    }
+  },
+  "incidents": {
+    "payment-api": [
+      {"id": "INC-2026-0731", "title": "결제 승인 지연", "cause": "ledger-api 타임아웃", "at": "2026-07-31"},
+      {"id": "INC-2026-0612", "title": "5xx 급증", "cause": "배포 회귀", "at": "2026-06-12"}
+    ],
+    "auth-service": [
+      {"id": "INC-2026-0505", "title": "토큰 검증 실패", "cause": "인증서 만료", "at": "2026-05-05"}
+    ],
+    "ledger-api": [
+      {"id": "INC-2026-0731", "title": "원장 DB 커넥션 풀 고갈", "cause": "월말 정산 배치와 온라인 트래픽의 커넥션 풀 공유", "at": "2026-07-31"}
+    ],
+    "search-api": [
+      {"id": "INC-2026-0702", "title": "검색 응답 지연", "cause": "인덱스 노드 디스크 부족", "at": "2026-07-02"}
+    ],
+    "gateway": [],
+    "order-api": []
+  },
+  "changes": {
+    "CHG-2026-0811-01": {"service": "payment-api", "type": "긴급", "summary": "결제 검증 로직 핫픽스 v2.14.1", "approver": "송팀장(구두)", "at": "2026-08-11T02:58:00+09:00"},
+    "CHG-2026-0806-02": {"service": "payment-api", "type": "일반", "summary": "결제 수단 추가 v2.14.0", "approver": "송팀장", "at": "2026-08-08T14:20:00+09:00"},
+    "CHG-2026-0803-01": {"service": "auth-service", "type": "일반", "summary": "토큰 만료 정책 조정 v1.9.3", "approver": "문팀장", "at": "2026-08-05T11:00:00+09:00"},
+    "CHG-2026-0730-03": {"service": "gateway", "type": "일반", "summary": "라우팅 규칙 정리 v3.2.0", "approver": "강팀장", "at": "2026-08-03T10:00:00+09:00"},
+    "CHG-2026-0724-01": {"service": "ledger-api", "type": "일반", "summary": "정산 테이블 컬럼 추가 v4.1.2 (스키마 변경 포함)", "approver": "임팀장", "at": "2026-07-28T15:30:00+09:00"},
+    "CHG-2026-0806-05": {"service": "order-api", "type": "일반", "summary": "주문 조회 API 개선 v5.0.1", "approver": "홍팀장", "at": "2026-08-10T16:00:00+09:00"},
+    "CHG-2026-0805-02": {"service": "search-api", "type": "일반", "summary": "검색 랭킹 개선 v2.7.0", "approver": "서팀장", "at": "2026-08-07T16:30:00+09:00"}
+  },
+  "assets": {
+    "SRV-001": {"name": "payment-api-prod-01", "status": "running", "owner": "pay-be"},
+    "SRV-002": {"name": "auth-service-prod-01", "status": "degraded", "owner": "iam"},
+    "SRV-003": {"name": "gateway-prod-01", "status": "running", "owner": "platform"},
+    "SRV-004": {"name": "ledger-api-prod-01", "status": "running", "owner": "ledger"},
+    "SRV-005": {"name": "ledger-db-prod-01", "status": "running", "owner": "ledger"},
+    "SRV-006": {"name": "order-api-prod-01", "status": "running", "owner": "order"},
+    "SRV-007": {"name": "search-api-prod-01", "status": "degraded", "owner": "search"}
+  }
+}

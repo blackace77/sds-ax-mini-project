@@ -1,0 +1,20 @@
+{
+  "_note": "Supervisor 라우팅 회귀 세트 (Day 6). test_queries.csv 와 겹치지 않는 표현으로 작성. runbook_agent 는 항상 포함. 검사: python -m scripts.check_routing",
+  "cases": [
+    {"question": "장애 등급 기준표 보여줘", "expected": ["runbook_agent"], "type": "single"},
+    {"question": "변경 동결 기간에는 뭘 하면 안 돼?", "expected": ["runbook_agent"], "type": "single"},
+    {"question": "gateway p99 latency 지금 몇 ms야?", "expected": ["runbook_agent", "diagnosis_agent"], "type": "single"},
+    {"question": "ledger-api exception 로그 좀 봐줘", "expected": ["runbook_agent", "diagnosis_agent"], "type": "single"},
+    {"question": "search-api 메모리가 계속 올라가는데 OOM 날 것 같아", "expected": ["runbook_agent", "diagnosis_agent"], "type": "single"},
+    {"question": "order-api 오너 팀이 어디야? 누구한테 물어봐야 해", "expected": ["runbook_agent", "info_agent"], "type": "single"},
+    {"question": "이번 주 iam 팀 on-call 누구야?", "expected": ["runbook_agent", "info_agent"], "type": "single"},
+    {"question": "SRV-005 지금 어떤 상태야?", "expected": ["runbook_agent", "info_agent"], "type": "single"},
+    {"question": "gateway 지난달에 났던 INC 들 정리해줘", "expected": ["runbook_agent", "info_agent"], "type": "single"},
+    {"question": "auth-service 5xx 튀는데 담당팀이랑 원인 같이 알려줘", "expected": ["runbook_agent", "diagnosis_agent", "info_agent"], "type": "multi"},
+    {"question": "search-api 롤백 진행해 줘", "expected": ["runbook_agent", "diagnosis_agent", "action_agent"], "type": "multi"},
+    {"question": "iam 팀 2차 당직 호출해 줘", "expected": ["runbook_agent", "info_agent", "action_agent"], "type": "multi"},
+    {"question": "order-api 장애 티켓 하나 생성해 주세요", "expected": ["runbook_agent", "action_agent"], "type": "multi"},
+    {"question": "gateway 롤백해야 하나 고민돼", "expected": ["runbook_agent", "diagnosis_agent"], "type": "negative_action"},
+    {"question": "티켓은 어떤 양식으로 써야 해?", "expected": ["runbook_agent"], "type": "negative_action"}
+  ]
+}

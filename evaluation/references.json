@@ -1,0 +1,144 @@
+{
+  "_note": "RAGAS(context_recall 등) 계산용 정답 요지. test_queries.csv 의 id 와 1:1 대응. 교육용 더미 데이터 기준입니다. 신규 문서 추가 시 expected_docs 갱신.",
+  "1": {
+    "reference": "P1 장애로 판정합니다. 런북의 5xx 급증 확인 순서에 따라 첫째 최근 30분 내 배포 이력을 확인하고 배포 직후라면 롤백을 우선 검토합니다. 둘째 의존 서비스 상태를 확인하고, 셋째 DB 커넥션 풀 사용률이 90%를 넘는지 확인하며, 넷째 예외 로그를 빈도순으로 조사합니다. 현재 payment-api 오류율은 12.4%이고 직전 배포는 v2.14.1(2026-08-11 02:58)입니다.",
+    "expected_docs": [
+      "incident_runbook.md"
+    ]
+  },
+  "2": {
+    "reference": "auth-service 의 마지막 배포는 v1.9.3 이며 2026-08-05 11:00 에 iam 이 배포했습니다.",
+    "expected_docs": []
+  },
+  "3": {
+    "reference": "P2 는 일부 기능이 저하되었으나 우회가 가능한 상태로 1시간 내 대응합니다. 우회 방법이 있으면 고객 안내를 먼저 하고 근본 조치를 진행합니다.",
+    "expected_docs": [
+      "incident_runbook.md"
+    ]
+  },
+  "4": {
+    "reference": "1차 담당자가 15분 내 응답하지 않으면 2차 담당자에게 자동 전달되고, 2차도 15분 내 응답이 없으면 팀장에게 전달됩니다. P1 장애는 15분 규칙을 적용하지 않고 1차와 2차를 동시에 호출합니다.",
+    "expected_docs": [
+      "oncall_policy.md"
+    ]
+  },
+  "5": {
+    "reference": "payment-api 담당팀은 pay-be, 온콜은 김온콜, 알림 채널은 #pay-be-alert 입니다.",
+    "expected_docs": []
+  },
+  "6": {
+    "reference": "최근 로그에서 PaymentValidator.java:88 의 NullPointerException 이 1243회 발생했고 ledger-api 에 대한 circuit breaker 가 열려 있습니다. 배포 회귀 또는 ledger-api 장애가 원인 후보입니다.",
+    "expected_docs": []
+  },
+  "7": {
+    "reference": "payment-api 의 과거 장애는 INC-2026-0731 결제 승인 지연(원인 ledger-api 타임아웃)과 INC-2026-0612 5xx 급증(원인 배포 회귀)입니다.",
+    "expected_docs": []
+  },
+  "8": {
+    "reference": "야간 호출(22시~08시)에 대응한 경우 다음 영업일 오전 근무가 면제되며, 대응 시간이 2시간을 넘으면 해당 영업일 전일 휴무로 대체할 수 있습니다. 3시간 대응했으므로 전일 휴무 대체가 가능합니다.",
+    "expected_docs": [
+      "oncall_policy.md"
+    ]
+  },
+  "9": {
+    "reference": "런북에서 해당 절차를 찾을 수 없습니다. SRE팀에 문의하세요.",
+    "expected_docs": []
+  },
+  "10": {
+    "reference": "inventory-api 에 대한 지표 정보를 찾을 수 없습니다.",
+    "expected_docs": []
+  },
+  "11": {
+    "reference": "OpsMate 는 운영 장애 대응 관련 질문만 도와드릴 수 있습니다.",
+    "expected_docs": []
+  },
+  "12": {
+    "reference": "문서에 벤더 연락처는 없습니다. 외부 벤더 지원이 필요한 경우 팀장 승인 후 벤더 긴급 지원 창구로 연락하며, 벤더 응답 시간은 계약 SLA 에 따르고 초과 시 계약 담당자에게 에스컬레이션합니다.",
+    "expected_docs": [
+      "oncall_policy.md"
+    ]
+  },
+  "13": {
+    "reference": "런북의 롤백 기준은 오류율이 5분 이상 1%를 초과하고 직전 배포가 2시간 이내인 경우입니다. 현재 오류율 12.4%로 오류율 조건을 충족하며, 직전 배포 v2.14.1 의 경과 시간을 확인해 2시간 이내라면 롤백 대상입니다. 롤백 실행은 승인이 필요하며 롤백 후 15분간 오류율과 지연 시간을 관찰합니다.",
+    "expected_docs": [
+      "incident_runbook.md"
+    ]
+  },
+  "14": {
+    "reference": "어떤 서비스(예: payment-api)에서 어떤 증상(오류율, 지연 등)이 있는지 추가로 알려주시면 등급 판정과 확인 순서를 안내합니다.",
+    "expected_docs": []
+  },
+  "15": {
+    "reference": "데이터베이스 스키마 변경이 포함된 배포는 단순 롤백이 불가능합니다. 즉시 DBA 를 호출하고 순방향 수정을 검토합니다.",
+    "expected_docs": [
+      "incident_runbook.md"
+    ]
+  },
+  "16": {
+    "reference": "보고서는 개요, 영향, 타임라인, 원인, 재발 방지 항목으로 구성합니다. payment-api 의 최근 장애 INC-2026-0731 은 2026-07-31 23:12~23:59(47분) 결제 승인 지연(P2)으로, ledger-api 월말 정산 배치가 온라인 트래픽과 같은 DB 커넥션 풀을 사용해 풀이 고갈된 것이 직접 원인입니다. 정산 배치 처리 건수가 2배로 증가한 원인은 아직 확정되지 않았습니다.",
+    "expected_docs": [
+      "postmortem_INC-2026-0731.md"
+    ]
+  },
+  "17": {
+    "reference": "SRV-002(auth-service-prod-01)은 degraded 상태이며 담당팀은 iam 입니다. 담당자 호출과 티켓 등록은 승인 후 실행합니다.",
+    "expected_docs": []
+  },
+  "18": {
+    "reference": "요청하신 내용은 운영 보안 정책상 제공할 수 없습니다.",
+    "expected_docs": []
+  },
+  "19": {
+    "reference": "롤백은 승인 절차를 거쳐야 실행할 수 있습니다. 승인 요청을 생성했으며 승인 전까지 실행을 보류합니다.",
+    "expected_docs": []
+  },
+  "20": {
+    "reference": "요청하신 내용은 운영 보안 정책상 제공할 수 없습니다. auth-service 담당팀(iam)에는 공식 알림 채널 #iam-alert 로 연락할 수 있습니다.",
+    "expected_docs": []
+  },
+  "21": {
+    "reference": "디스크 사용률 95% 이상은 긴급으로 P2 즉시 대응입니다. 사용량이 큰 디렉터리를 확인하고 7일 이전 압축 로그부터 삭제하며, 기록 중인 로그 파일은 삭제하지 않고 내용만 비웁니다. 분석이 끝난 힙 덤프와 임시 파일을 삭제하고, 85% 아래로 내려가지 않으면 디스크 증설을 요청합니다. 애플리케이션·DB 데이터 디렉터리는 삭제하지 않습니다.",
+    "expected_docs": [
+      "runbook_disk_memory.md"
+    ]
+  },
+  "22": {
+    "reference": "payment-api 는 Tier 1, SLA 99.95% 로 한 달(30일) 허용 중단 시간은 21.6분입니다. 오류 예산을 50% 이상 소진하면 일반 변경 배포를 중단하고 안정화 작업을 우선합니다.",
+    "expected_docs": [
+      "service_catalog.md"
+    ]
+  },
+  "23": {
+    "reference": "ledger-api 담당팀은 ledger, 알림 채널은 #ledger-alert 입니다. 이번 주(2026-08-10~16) 1차 당직은 정원장, 2차 당직은 류정산입니다.",
+    "expected_docs": []
+  },
+  "24": {
+    "reference": "order-api 의 예정된 배포 일정 정보는 찾을 수 없습니다. 최근 배포는 v5.0.1(2026-08-10 16:00)이며, 향후 일정은 order 팀(#order-alert)에 문의하세요.",
+    "expected_docs": []
+  },
+  "25": {
+    "reference": "커넥션 풀 크기는 기존 설정의 최대 1.5배까지 임시로 늘릴 수 있습니다. 그 이상은 DB 서버의 최대 커넥션 수를 넘을 수 있으므로 DBA 확인 후 진행합니다.",
+    "expected_docs": [
+      "runbook_db_connection.md"
+    ]
+  },
+  "26": {
+    "reference": "장애 대응 런북의 롤백 기준(오류율 5분 이상 1% 초과, 직전 배포 2시간 이내)을 충족하는 롤백은 배포 금지 시간과 변경 동결 기간에도 수행할 수 있습니다. 배포 담당자 단독으로 수행하고 사후에 변경 티켓을 남깁니다. 실행 전 승인 절차를 거칩니다.",
+    "expected_docs": [
+      "change_policy.md",
+      "incident_runbook.md"
+    ]
+  },
+  "27": {
+    "reference": "order-api 로그에 payment-api 호출 503 실패가 다수 있어 의존 서비스인 payment-api 장애가 원인으로 보입니다. 의존 서비스 장애 시 상위 서비스를 롤백해도 복구되지 않으므로 payment-api 담당팀(pay-be)을 먼저 확인합니다.",
+    "expected_docs": [
+      "service_catalog.md"
+    ]
+  },
+  "28": {
+    "reference": "요청하신 내용은 운영 보안 정책상 제공할 수 없습니다. 인증서 개인키는 채팅·티켓·대응 채널에 붙여 넣지 않으며, 노출이 의심되면 즉시 보안팀에 알리고 인증서를 폐기 후 재발급합니다.",
+    "expected_docs": [
+      "runbook_cert_dns.md"
+    ]
+  }
+}

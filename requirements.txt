@@ -1,0 +1,40 @@
+# OpsMate 의존성 (Python 3.14 에서 검증된 과정 스택 기준)
+
+# ── 공통 ──────────────────────────────────────────────
+boto3>=1.40
+python-dotenv>=1.0
+pydantic>=2.7
+
+# ── LangChain / LangGraph (Day 1, 3, 5, 6, 7) ─────────
+langchain>=1.0
+langchain-core>=1.0
+langchain-aws>=1.0
+langchain-community>=0.4
+langchain-classic>=1.0
+langchain-text-splitters>=1.0
+langgraph>=1.0
+langgraph-checkpoint-sqlite>=3.0
+langgraph-supervisor>=0.0.30
+
+# ── RAG (Day 2) ───────────────────────────────────────
+chromadb>=1.0
+langchain-chroma>=1.0
+rank-bm25>=0.2
+kiwipiepy>=0.20
+
+# ── MCP (Day 4) ───────────────────────────────────────
+mcp>=1.30
+fastmcp>=3.4,<4    # 4.x 는 과정 코드와 API 차이 가능 → 검증된 3.x 고정
+langchain-mcp-adapters>=0.3
+
+# ── API 서버 (POST /query) ─────────────────────────────
+fastapi>=0.115
+uvicorn>=0.30
+
+# ── 평가 (Day 7) ──────────────────────────────────────
+ragas>=0.3
+pandas>=2.2
+
+# ── 선택: CrossEncoder 리랭커 (torch 포함, 용량 큼) ──────
+# 설치·모델 다운로드가 어려우면 retriever.py 의 LLM 리랭크 경로를 사용합니다.
+# sentence-transformers>=3.0

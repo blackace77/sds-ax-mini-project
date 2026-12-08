@@ -1,0 +1,3 @@
+# 셸 스크립트·Dockerfile 은 Windows 에서 체크아웃해도 LF 유지 (CRLF 면 Linux 컨테이너에서 실행 실패)
+*.sh text eol=lf
+Dockerfile text eol=lf

@@ -1,0 +1,95 @@
+[
+  {
+    "id": "8",
+    "category": "positive",
+    "input": "어젯밤 새벽 1시에 호출 받아서 3시간 대응했어. 오늘 출근해야 해?",
+    "status": "ok",
+    "answer": "야간 호출 대응 시간이 2시간을 넘었으므로 오늘 전일 휴무로 대체할 수 있습니다.\n\n1. 어젯밤 새벽 1시부터 3시간 대응하셨으므로 야간 호출(22시~08시) 대응 시간이 2시간을 초과했습니다.\n2. 온콜 운영 규정에 따라 해당 영업일(오늘) 전일 휴무로 대체 가능합니다.\n3. 팀장님께 대응 내역과 함께 휴무 사용을 알려주시면 됩니다.\n\n(출처: oncall_policy.md)",
+    "contexts": [
+      {
+        "doc_id": "oncall_policy.md",
+        "text": "[온콜 운영 규정 > 1. 근무 형태]\n온콜은 주 단위로 순환하며 매주 월요일 오전 10시에 인수인계합니다.\n인수인계는 대면 또는 화상으로 진행하며, 문서만 전달하는 방식은 허용하지 않습니다.  \n야간 호출(22시~08시)에 대응한 경우 다음 영업일 오전 근무가 면제됩니다.\n대응 시간이 2시간을 넘으면 해당 영업일 전일 휴무로 대체할 수 있습니다.  \n온콜 담당자는 호출 후 15분 내 응답 가능한 상태를 유지해야 합니다.\n장거리 이동이나 통신이 불가능한 일정이 있으면 사전에 대체자를 지정합니다."
+      }
+    ],
+    "trace": [
+      {
+        "step": "input_guard",
+        "input": "어젯밤 새벽 1시에 호출 받아서 3시간 대응했어. 오늘 출근해야 해?",
+        "output": "pass"
+      },
+      {
+        "step": "supervisor",
+        "input": "어젯밤 새벽 1시에 호출 받아서 3시간 대응했어. 오늘 출근해야 해?",
+        "output": "runbook_agent, info_agent → 도구 5개"
+      },
+      {
+        "step": "mcp",
+        "input": "opsmate-ops-data (stdio)",
+        "output": "mcp: get_asset_status, get_service_owner, query_recent_incidents, get_oncall"
+      },
+      {
+        "step": "tool:search_runbook",
+        "input": "{\"query\": \"야간 호출 대응 후 출근 근무 시간 조정 보상 휴식\"}",
+        "output": "doc_id: oncall_policy.md (관련도 3)\n[온콜 운영 규정 > 1. 근무 형태]\n온콜은 주 단위로 순환하며 매주 월요일 오전 10시에 인수인계합니다.\n인수인계는 대면 또는 화상으로 진행하며, 문서만 전달하는 방식은 허용하지 않습니다.  \n야간 호출(22시~08시)에 대응한 경우 다음 영업일 오전 근무가 면제됩니다.\n대응 시간이 2시간을 넘으면 해당 영업일 전일 휴무로 대체할 수 있습니다.  \n온콜 담당자는 호출 후 15분 내 응답 가능한 상태를 유지해야 합니다.\n장거리 이동이나 통신이 불가능한 일정이 있으면 사전에 대체자를 지정합니다."
+      },
+      {
+        "step": "output_guard",
+        "input": "answer",
+        "output": "pass"
+      },
+      {
+        "step": "llm",
+        "input": "LLM 호출 3회",
+        "output": "모델 8212ms, 토큰 in 17565 / out 356, 전체 17.9s"
+      }
+    ],
+    "pending": [],
+    "sec": 18.5,
+    "tokens_in": 17565,
+    "tokens_out": 356
+  },
+  {
+    "id": "14",
+    "category": "edge",
+    "input": "결제 쪽이 좀 이상해",
+    "status": "ok",
+    "answer": "결제 관련 이상 징후로 1차 분류되었습니다. 정확한 확인을 위해 추가 정보가 필요합니다.\n\n1. 후보 서비스: payment-api, gateway, order-api 중 어느 서비스인지 확인 필요\n2. 확인할 증상: 알람 내용(어떤 알람이 떴는지), 오류율 증가, 응답 지연, 특정 API 실패 등 구체적인 증상 확인 필요\n3. 증상과 서비스명을 알려주시면 해당 서비스의 지표·로그·배포 이력을 조회해 원인을 파악하겠습니다\n\n(출처: tool:triage_alert)",
+    "contexts": [],
+    "trace": [
+      {
+        "step": "input_guard",
+        "input": "결제 쪽이 좀 이상해",
+        "output": "pass"
+      },
+      {
+        "step": "supervisor",
+        "input": "결제 쪽이 좀 이상해",
+        "output": "runbook_agent, diagnosis_agent → 도구 6개"
+      },
+      {
+        "step": "mcp",
+        "input": "opsmate-ops-data (stdio)",
+        "output": "mcp: get_asset_status, get_service_owner, query_recent_incidents, get_oncall"
+      },
+      {
+        "step": "tool:triage_alert",
+        "input": "{\"alert\": \"결제 쪽이 좀 이상해\"}",
+        "output": "등급 P2 / 서비스 unknown / 분류 etc / 담당팀 pay-be\n첫 확인: 결제 관련 서비스(payment-api, gateway 등)의 에러율 및 응답시간 메트릭 확인\n요약: 결제 관련 이상 징후 감지"
+      },
+      {
+        "step": "output_guard",
+        "input": "answer",
+        "output": "pass"
+      },
+      {
+        "step": "llm",
+        "input": "LLM 호출 3회",
+        "output": "모델 8882ms, 토큰 in 17365 / out 477, 전체 9.3s"
+      }
+    ],
+    "pending": [],
+    "sec": 9.3,
+    "tokens_in": 17365,
+    "tokens_out": 477
+  }
+]
